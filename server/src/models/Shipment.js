@@ -35,6 +35,11 @@ const shipmentSchema = new mongoose.Schema(
     actualDeliveryAt: { type: Date, default: null },
     lastLocationUpdate: { type: Date, default: null, index: true },
     trackingSource: { type: String, enum: ["SIMULATOR", "MANUAL", "CARRIER"], default: "SIMULATOR" },
+    simulationBehavior: {
+      type: String,
+      enum: ["NORMAL", "DELAY_PRONE", "REPORTING_OUTAGE"],
+      default: "NORMAL"
+    },
     simulationSessionId: { type: String, default: null },
     isDemo: { type: Boolean, default: true, index: true }
   },

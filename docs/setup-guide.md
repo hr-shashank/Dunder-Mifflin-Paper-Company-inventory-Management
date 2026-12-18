@@ -35,8 +35,8 @@ The client listens on port 5173 and the API on port 4000 by default. Check `http
 1. Sign in with the seeded administrator or logistics-manager account.
 2. Review shipment metrics and recent activity.
 3. Open Shipment Tracker to search, filter, inspect, or create a shipment.
-4. View the route and simulated location on Live Map.
-5. Open Simulation Control and start movement.
+4. Open Live Map and start movement from its manager-only simulation controls.
+5. Watch shipment positions and activity update in real time; Simulation Control has the same controls.
 6. Review alerts for seeded delayed and stale-tracking scenarios.
 7. Reset the simulation to return eligible demo shipments to their initial state. The audit timeline is retained.
 

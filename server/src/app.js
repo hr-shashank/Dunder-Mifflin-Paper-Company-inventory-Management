@@ -8,6 +8,7 @@ import trackingRoutes from "./routes/tracking.js";
 import operationsRoutes from "./routes/operations.js";
 import simulationRoutes from "./routes/simulation.js";
 import userRoutes from "./routes/users.js";
+import assistantRoutes from "./routes/assistant.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -33,6 +34,7 @@ app.use("/api/v1/tracking", trackingRoutes);
 app.use("/api/v1", operationsRoutes);
 app.use("/api/v1/simulation", simulationRoutes);
 app.use("/api/v1/users", userRoutes);
+app.use("/api/v1/assistant", assistantRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 

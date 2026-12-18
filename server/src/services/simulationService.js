@@ -13,6 +13,11 @@ const state = {
   busy: false
 };
 
+export function shouldSkipMovement(shipment, random = Math.random) {
+  if (shipment.simulationBehavior === "REPORTING_OUTAGE") return true;
+  return shipment.simulationBehavior === "DELAY_PRONE" && random() < 0.5;
+}
+
 function statusPayload() {
   return {
     running: state.running,
@@ -42,6 +47,7 @@ async function tick() {
     }
 
     for (const shipment of shipments) {
+      if (shouldSkipMovement(shipment)) continue;
       const points = shipment.route || [];
       if (points.length < 2) continue;
 

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Check, CheckCheck, Clock3, MapPin, RefreshCw } from "lucide-react";
+import { AlertTriangle, Bell, Check, CheckCheck, Clock3, MapPin, RefreshCw } from "lucide-react";
 import { api, getErrorMessage, unwrap } from "../services/api";
 import { formatDate } from "../utils/format";
-import { EmptyState, ErrorState, LoadingState, PageHeader } from "../components/UI";
+import { EmptyState, ErrorState, LoadingState, OverviewMetrics, PageHeader } from "../components/UI";
 import { useAuth } from "../context/AuthContext";
 import { useLive } from "../context/LiveContext";
 
@@ -15,6 +15,9 @@ export default function AlertsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const canResolve = ["ADMIN", "LOGISTICS_MANAGER"].includes(user?.role);
+  const delayedCount = alerts.filter((alert) => alert.alertType === "DELAYED").length;
+  const staleCount = alerts.filter((alert) => alert.alertType === "STALE_TRACKING").length;
+  const unreadCount = alerts.filter((alert) => !alert.isRead).length;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -51,13 +54,17 @@ export default function AlertsPage() {
 
   return (
     <div className="page">
-      <PageHeader eyebrow="EXCEPTIONS & FOLLOW-UP" title="Shipment alerts" description="Investigate late deliveries and tracking that has gone quiet." actions={<button className="button button-secondary" onClick={load}><RefreshCw size={16} /> Refresh</button>} />
-      <div className="alert-summary-row">
-        <div className="alert-summary"><span className="alert-summary-icon amber"><Clock3 size={18} /></span><span><strong>{alerts.filter((alert) => alert.alertType === "DELAYED").length}</strong><small>Delivery delays</small></span></div>
-        <div className="alert-summary"><span className="alert-summary-icon red"><MapPin size={18} /></span><span><strong>{alerts.filter((alert) => alert.alertType === "STALE_TRACKING").length}</strong><small>Stale tracking</small></span></div>
-        <div className="alert-summary"><span className="alert-summary-icon navy"><AlertTriangle size={18} /></span><span><strong>{alerts.length}</strong><small>Open alerts</small></span></div>
-      </div>
+      <PageHeader eyebrow="EXCEPTIONS & FOLLOW-UP" title="Shipment alerts" description="Investigate late deliveries and tracking that has gone quiet." actions={<button className="button button-secondary" onClick={load} disabled={loading}><RefreshCw size={16} /> Refresh</button>} />
       {error && <ErrorState message={error} onRetry={load} />}
+      <OverviewMetrics
+        className="alerts-overview-metrics"
+        items={[
+          { label: "Open alerts", value: alerts.length, detail: "Need investigation", icon: AlertTriangle, tone: "blue" },
+          { label: "Delivery delays", value: delayedCount, detail: "Past expected delivery", icon: Clock3, tone: "amber" },
+          { label: "Stale tracking", value: staleCount, detail: "No recent location report", icon: MapPin, tone: "pink" },
+          { label: "Unread", value: unreadCount, detail: "Awaiting review", icon: Bell, tone: "purple" }
+        ]}
+      />
       <section className="panel alerts-panel">
         <div className="alerts-heading"><div><span className="eyebrow">OPEN INVESTIGATIONS</span><h2>Needs attention</h2></div><span className="event-count">{alerts.length} open</span></div>
         {loading && !alerts.length ? <LoadingState /> : alerts.length ? (

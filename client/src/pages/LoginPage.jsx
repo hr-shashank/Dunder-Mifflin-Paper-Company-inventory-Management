@@ -28,10 +28,11 @@ export default function LoginPage() {
 
   return (
     <main className="login-page">
+      <a className="skip-link" href="#login-form">Skip to sign in</a>
       <section className="login-brand-panel">
         <div className="login-brand">
           <div className="brand-mark">DM</div>
-          <div><strong>Dunder Mifflin</strong><span>Shipment operations</span></div>
+          <div className="brand-wordmark"><strong>Dunder Mifflin</strong><span>PAPER COMPANY</span></div>
         </div>
         <div className="login-brand-copy">
           <span className="overline">THE SHIPMENT TRACKER</span>
@@ -40,7 +41,7 @@ export default function LoginPage() {
         </div>
         <div className="login-proof"><Boxes size={18} /><span>Live visibility across your supply chain</span></div>
       </section>
-      <section className="login-form-panel">
+      <section className="login-form-panel" id="login-form">
         <div className="login-form-wrap">
           <div className="login-icon"><LockKeyhole size={21} /></div>
           <h2>Welcome back</h2>
@@ -52,7 +53,7 @@ export default function LoginPage() {
             <label>Password
               <span className="input-icon"><LockKeyhole size={16} /><input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></span>
             </label>
-            {error && <div className="inline-error">{error}</div>}
+            {error && <div className="inline-error" role="alert" aria-live="assertive">{error}</div>}
             <button className="button button-primary login-submit" disabled={loading}>{loading ? "Signing in…" : <>Sign in <ArrowRight size={17} /></>}</button>
           </form>
           <div className="login-demo">Demo account · admin@dundermifflin.local</div>

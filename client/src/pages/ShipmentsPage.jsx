@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Boxes, CircleAlert, Clock3, PackageCheck, Plus, Search, SlidersHorizontal, Truck, X } from "lucide-react";
 import { api, getErrorMessage, unwrap } from "../services/api";
 import { formatDate } from "../utils/format";
-import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from "../components/UI";
+import { EmptyState, ErrorState, LoadingState, OverviewMetrics, PageHeader, StatusBadge } from "../components/UI";
 import { useAuth } from "../context/AuthContext";
 import { useLive } from "../context/LiveContext";
 
@@ -20,6 +20,8 @@ export default function ShipmentsPage() {
     destinationWarehouseId: ""
   });
   const [result, setResult] = useState({ shipments: [], page: 1, pages: 1, total: 0 });
+  const [overview, setOverview] = useState(null);
+  const [overviewError, setOverviewError] = useState("");
   const [suppliers, setSuppliers] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +48,17 @@ export default function ShipmentsPage() {
     }
   }, [filters, page, sortBy, sortOrder]);
 
+  const loadOverview = useCallback(async () => {
+    try {
+      setOverview(unwrap(await api.get("/dashboard/summary")));
+      setOverviewError("");
+    } catch (requestError) {
+      setOverviewError(getErrorMessage(requestError));
+    }
+  }, []);
+
   useEffect(() => { load(); }, [load, revision]);
+  useEffect(() => { loadOverview(); }, [loadOverview, revision]);
   useEffect(() => {
     Promise.all([api.get("/suppliers"), api.get("/warehouses")])
       .then(([supplierResponse, warehouseResponse]) => {
@@ -78,6 +90,17 @@ export default function ShipmentsPage() {
     <div className="page">
       <PageHeader eyebrow="SUPPLY CHAIN" title="Shipment tracker" description="Search, filter and manage every paper shipment in your network." actions={canCreate && <button className="button button-primary" onClick={() => setCreateOpen(true)}><Plus size={17} /> Create shipment</button>} />
       {notice && <div className="success-banner"><span>{notice}</span><button className="icon-button" onClick={() => setNotice("")} aria-label="Dismiss"><X size={15} /></button></div>}
+      {overviewError && <ErrorState message={overviewError} onRetry={loadOverview} />}
+      <OverviewMetrics
+        className="shipment-overview-metrics"
+        items={[
+          { label: "Total shipments", value: overview?.total, detail: "Visible across your network", icon: Boxes, tone: "blue" },
+          { label: "Delivered", value: overview?.statuses?.DELIVERED ?? 0, detail: "Completed deliveries", icon: PackageCheck, tone: "teal" },
+          { label: "On route", value: (overview?.statuses?.PICKED_UP || 0) + (overview?.statuses?.IN_TRANSIT || 0) + (overview?.statuses?.OUT_FOR_DELIVERY || 0), detail: "Picked up through delivery", icon: Truck, tone: "amber" },
+          { label: "Delayed", value: overview?.delayed ?? 0, detail: "Past expected delivery", icon: Clock3, tone: "purple" },
+          { label: "Stale tracking", value: overview?.staleTracking ?? 0, detail: "Reporting needs attention", icon: CircleAlert, tone: "pink" }
+        ]}
+      />
       <section className="panel shipment-list-panel">
         <div className="filter-toolbar">
           <div className="search-field"><Search size={16} /><input placeholder="Search tracking ID or product" value={filters.search} onChange={(event) => updateFilter("search", event.target.value)} /></div>

@@ -40,7 +40,7 @@ Socket.IO uses the same visibility rules for shipment-specific subscriptions.
 
 ## Demo movement and monitoring
 
-The simulation service advances demo shipments along their stored route points and submits updates to the event API. A single timer per API process prevents duplicate local tick loops. Monitoring creates deduplicated alerts for overdue deliveries and stale tracking reports.
+The simulation service advances demo shipments along their stored route points and submits updates to the event API. Seeded demo profiles include a shipment that randomly pauses between updates and one that stops reporting; monitoring flags the latter as stale tracking, not confirmed loss. A single timer per API process prevents duplicate local tick loops. Monitoring creates deduplicated alerts for overdue deliveries and stale tracking reports.
 
 ## Deployment
 
