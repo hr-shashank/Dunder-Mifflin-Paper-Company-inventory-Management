@@ -25,6 +25,7 @@ export function configureSockets(io) {
   io.on("connection", (socket) => {
     const user = socket.data.user;
     socket.join(`user:${user._id}`);
+    if (user.role === "ADMIN") socket.join("admin");
     if (operationsRoles.has(user.role)) socket.join("operations");
     if (user.role === "CUSTOMER" && user.customerId) socket.join(`customer:${user.customerId}`);
 

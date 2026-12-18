@@ -11,6 +11,7 @@ test("supplier scorecard leaves suppliers without delivery history unrated", () 
     onTimeSampleCount: 0,
     onTimeRate: null,
     reliabilityScore: null,
+    reliabilitySampleStatus: "INSUFFICIENT_HISTORY",
     historicalDelayRate: null,
     delayEstimateMethod: "INSUFFICIENT_HISTORY",
     lateDeliveryCount: 0,
@@ -31,8 +32,21 @@ test("supplier scorecard calculates completion and timeliness from available del
   assert.equal(scorecard.completionRate, 60);
   assert.equal(scorecard.onTimeRate, 60);
   assert.equal(scorecard.reliabilityScore, 60);
+  assert.equal(scorecard.reliabilitySampleStatus, "ADEQUATE_HISTORY");
   assert.equal(scorecard.historicalDelayRate, 40);
   assert.equal(scorecard.delayEstimateMethod, "OBSERVED_DELIVERY_FREQUENCY");
   assert.equal(scorecard.lateDeliveryCount, 2);
   assert.equal(scorecard.averageLateHours, 4.3);
+});
+
+test("supplier reliability marks small delivery samples as limited evidence", () => {
+  const scorecard = calculateSupplierScorecard({
+    shipmentCount: 2,
+    deliveredCount: 2,
+    onTimeDeliveryCount: 2,
+    onTimeSampleCount: 2
+  });
+
+  assert.equal(scorecard.reliabilityScore, 100);
+  assert.equal(scorecard.reliabilitySampleStatus, "LIMITED_HISTORY");
 });

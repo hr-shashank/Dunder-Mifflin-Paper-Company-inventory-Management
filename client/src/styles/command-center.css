@@ -177,6 +177,7 @@ kbd { border: 1px solid var(--border-subtle); border-radius: 2px; background: va
 .home-route-icon, .directory-icon, .simulation-status-icon, .predictor-intro-icon { border: 1px solid var(--border-subtle); border-radius: 3px; background: var(--bg-elevated); color: var(--accent-bright); }
 .home-route-copy strong, .directory-card h2, .predictor-intro h2, .simulation-status-heading h2, .simulation-list strong { color: var(--text-primary); }
 .home-route-copy small, .directory-card p, .predictor-intro p, .simulation-note, .simulation-list small { color: var(--text-secondary); }
+.predictor-updated { display: block; margin-top: 7px; color: var(--text-muted); font-size: 9px; }
 .risk-radar-panel { margin-bottom: 13px; padding: 18px; }
 .risk-radar-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .risk-radar-summary span { padding: 9px; border: 1px solid var(--border-subtle); color: var(--text-muted); font-size: 9px; }
@@ -193,6 +194,31 @@ kbd { border: 1px solid var(--border-subtle); border-radius: 2px; background: va
 .risk-radar-copy { display: grid; gap: 4px; min-width: 0; }
 .risk-radar-copy > a { color: var(--text-primary); font-size: 10px; font-weight: 700; }
 .risk-radar-copy > span, .risk-radar-copy small, .risk-radar-footer { color: var(--text-muted); font-size: 8px; }
+.whatsapp-bot-panel { display: grid; gap: 12px; margin-bottom: 13px; padding: 18px; }
+.whatsapp-panel-heading, .whatsapp-panel-heading > div, .whatsapp-status-line, .whatsapp-log-item > div { display: flex; align-items: center; gap: 9px; }
+.whatsapp-panel-heading { justify-content: space-between; }
+.whatsapp-panel-heading h2 { display: flex; align-items: center; gap: 7px; margin: 5px 0 0; color: var(--text-primary); font-size: 14px; }
+.whatsapp-status-line { flex-wrap: wrap; color: var(--text-secondary); font-size: 9px; }
+.whatsapp-state { padding: 4px 7px; border: 1px solid var(--border-subtle); color: var(--text-muted); font-size: 8px; font-weight: 800; }
+.whatsapp-state-connected { border-color: var(--status-safe); color: var(--status-safe); }
+.whatsapp-state-qr_ready, .whatsapp-state-initializing { border-color: var(--status-warning); color: var(--status-warning); }
+.whatsapp-error { margin: 0; color: var(--status-critical); font-size: 9px; }
+.whatsapp-notice, .whatsapp-connection-copy { margin: 0; color: var(--status-safe); font-size: 9px; }
+.whatsapp-qr-wrap { display: flex; align-items: center; gap: 12px; color: var(--text-secondary); font-size: 9px; }
+.whatsapp-qr-wrap img { width: 150px; height: 150px; padding: 6px; background: #fff; }
+.whatsapp-actions { display: grid; gap: 8px; }
+.whatsapp-actions form { display: flex; gap: 8px; }
+.whatsapp-actions input { min-width: 0; flex: 1; padding: 7px 9px; border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-primary); font-size: 9px; }
+.whatsapp-log-list { display: grid; gap: 7px; max-height: 260px; overflow: auto; }
+.whatsapp-log-item { padding: 9px; border: 1px solid var(--border-subtle); background: var(--bg-elevated); }
+.whatsapp-log-item > div { justify-content: space-between; }
+.whatsapp-log-item strong { color: var(--text-primary); font-size: 9px; }
+.whatsapp-log-item span, .whatsapp-empty { color: var(--text-muted); font-size: 8px; }
+.whatsapp-log-item p { margin: 6px 0 0; color: var(--text-secondary); font-size: 9px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.whatsapp-empty { margin: 0; }
+@media (max-width: 600px) {
+  .whatsapp-qr-wrap { align-items: flex-start; flex-direction: column; }
+}
 .risk-radar-copy small { display: flex; align-items: flex-start; gap: 5px; line-height: 1.4; }
 .risk-radar-copy small svg { flex: 0 0 auto; color: var(--status-warning); }
 .risk-radar-empty { padding: 14px; color: var(--text-muted); font-size: 10px; text-align: center; }

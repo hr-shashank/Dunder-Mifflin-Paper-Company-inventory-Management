@@ -8,9 +8,15 @@ const starterQuestions = [
   "What needs restocking?",
   "Which item may run out first?",
   "Show healthy items",
+  "Give me the shipment status summary",
+  "Which shipments are at highest risk?",
+  "Which suppliers have the best on-time reliability?",
+  "Which suppliers have recorded late deliveries?",
+  "Find the fastest route for an active shipment",
+  "Compare routes for the most urgent active shipment",
   "Investigate the missing shipment and compare recovery options"
 ];
-const welcomeMessage = "Hi, I’m Oscar. I can check stock risk and suggest reorder quantities.";
+const welcomeMessage = "Hi, I’m Oscar. I can check stock, supplier reliability, route options, shipment risk, and demo recovery plans.";
 
 function StockCards({ items }) {
   if (!items?.length) return null;
@@ -63,6 +69,56 @@ function RecoveryCards({ riskEvidence, recoveryPlan }) {
         Review strategies and approval
       </Link>
       <small>This demo plan is separate from live shipment and inventory records.</small>
+    </article>
+  );
+}
+
+function SupplierCards({ suppliers }) {
+  if (!suppliers?.length) return null;
+
+  return (
+    <div className="assistant-supplier-list">
+      {suppliers.map((supplier) => (
+        <article className="assistant-supplier-card" key={supplier.supplierId}>
+          <div className="assistant-supplier-heading">
+            <strong>{supplier.name || supplier.supplierCode}</strong>
+            <span>{supplier.reliabilityScore == null ? "Unrated" : `${supplier.reliabilityScore}% on time`}</span>
+          </div>
+          <div className="assistant-supplier-metrics">
+            <span>{supplier.onTimeSampleCount} completed with recorded delivery times</span>
+            <span>{supplier.lateDeliveryCount} late</span>
+            {supplier.averageLateHours != null && <span>{supplier.averageLateHours}h average lateness</span>}
+          </div>
+          {supplier.reliabilitySampleStatus === "LIMITED_HISTORY" && <small>Limited delivery sample; interpret the on-time rate cautiously.</small>}
+          {supplier.reliabilityScore == null && <small>Insufficient delivery history for a rating.</small>}
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function RouteCard({ recommendation }) {
+  if (!recommendation) return null;
+
+  const { recommendedOption, options = [] } = recommendation;
+  return (
+    <article className="assistant-route-card">
+      <div className="assistant-route-heading">
+        <strong>{recommendation.trackingId} · {recommendation.objective.toLowerCase().replaceAll("_", " ")}</strong>
+        <span>{recommendedOption?.label || "No routable alternative"}</span>
+      </div>
+      {options.map((option) => (
+        <div className="assistant-route-option" key={option.label}>
+          <span>{option.label}</span>
+          <span>
+            {option.distanceKm} km
+            {option.travelTimeHours == null ? "" : ` · ${option.travelTimeHours}h`}
+            {option.estimatedCost == null ? "" : ` · est. ${option.estimatedCost.toFixed(2)}`}
+          </span>
+        </div>
+      ))}
+      <small>{recommendation.recommendationBasis} {recommendation.disclaimer}</small>
+      <Link className="assistant-route-link" to="/map">Preview in Live Map</Link>
     </article>
   );
 }
@@ -142,14 +198,23 @@ export default function InventoryAssistant() {
     setSending(true);
 
     try {
-      const { reply, items, riskEvidence, recoveryPlan } = unwrap(await api.post("/assistant/chat", { message }));
+      const {
+        reply,
+        items,
+        riskEvidence,
+        recoveryPlan,
+        supplierScorecards,
+        routeRecommendation
+      } = unwrap(await api.post("/assistant/chat", { message }));
       setMessages((current) => [...current, {
         id: messageId(),
         role: "assistant",
         text: reply,
         items,
         riskEvidence,
-        recoveryPlan
+        recoveryPlan,
+        supplierScorecards,
+        routeRecommendation
       }]);
     } catch (error) {
       setMessages((current) => [...current, {
@@ -179,26 +244,26 @@ export default function InventoryAssistant() {
   return (
     <>
       {!open && (
-        <button className="assistant-launcher" onClick={() => setOpen(true)} aria-label="Open Oscar inventory assistant">
+        <button className="assistant-launcher" onClick={() => setOpen(true)} aria-label="Open Oscar operations assistant">
           <Bot size={19} />
           <span>Oscar</span>
           <span className="assistant-launcher-sparkle"><Sparkles size={13} /></span>
         </button>
       )}
       {open && (
-        <section className="assistant-panel" aria-label="Oscar inventory assistant">
+        <section className="assistant-panel" aria-label="Oscar operations assistant">
           <header className="assistant-header">
             <div className="assistant-avatar"><Bot size={19} /></div>
             <div className="assistant-title">
               <strong>Oscar</strong>
-              <span><i /> Inventory + recovery assistant</span>
+              <span><i /> Inventory · suppliers · routes</span>
             </div>
             <div className="assistant-header-actions">
               <button className="assistant-clear" onClick={clearChat} disabled={loadingInsights || sending} aria-label="Clear chat" title="Clear chat"><Trash2 size={16} /></button>
               <button className="assistant-close" onClick={() => setOpen(false)} aria-label="Close assistant"><X size={18} /></button>
             </div>
           </header>
-          <div className="assistant-method"><Sparkles size={12} /> Demand + lead-time forecast · no external AI</div>
+          <div className="assistant-method"><Sparkles size={12} /> Live scorecards · inventory forecasts · route previews</div>
           <div className="assistant-messages" ref={messageListRef} aria-live="polite">
             {messages.map((message) => (
               <div className={`assistant-message assistant-message-${message.role}`} key={message.id}>
@@ -206,6 +271,8 @@ export default function InventoryAssistant() {
                 <div className="assistant-message-content">
                   <div className="assistant-bubble">{message.text}</div>
                   <StockCards items={message.items} />
+                  <SupplierCards suppliers={message.supplierScorecards} />
+                  <RouteCard recommendation={message.routeRecommendation} />
                   <RecoveryCards riskEvidence={message.riskEvidence} recoveryPlan={message.recoveryPlan} />
                 </div>
               </div>
@@ -214,7 +281,7 @@ export default function InventoryAssistant() {
               <div className="assistant-loading"><LoaderCircle size={14} className="spin" /> Checking stock and demand…</div>
             )}
             {sending && (
-              <div className="assistant-loading"><LoaderCircle size={14} className="spin" /> Preparing forecast…</div>
+              <div className="assistant-loading"><LoaderCircle size={14} className="spin" /> Checking operations data…</div>
             )}
           </div>
           <div className="assistant-suggestions">
@@ -243,7 +310,7 @@ export default function InventoryAssistant() {
             <input
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder="Ask about stock or a shipment…"
+              placeholder="Ask Oscar about inventory, suppliers, or routes…"
               aria-label="Message Oscar"
               maxLength={500}
               disabled={loadingInsights}

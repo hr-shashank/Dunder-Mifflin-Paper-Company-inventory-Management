@@ -30,6 +30,10 @@ test("health endpoint reports service status and shipment routes require authent
   assert.equal(scorecardResponse.status, 401);
   assert.equal((await scorecardResponse.json()).error.code, "AUTH_REQUIRED");
 
+  const whatsappResponse = await fetch(`http://127.0.0.1:${address.port}/api/v1/whatsapp/status`);
+  assert.equal(whatsappResponse.status, 401);
+  assert.equal((await whatsappResponse.json()).error.code, "AUTH_REQUIRED");
+
   const riskResponse = await fetch(`http://127.0.0.1:${address.port}/api/v1/risk/shipments`);
   assert.equal(riskResponse.status, 401);
   assert.equal((await riskResponse.json()).error.code, "AUTH_REQUIRED");
@@ -88,6 +92,18 @@ test("recovery approval and execution reject authenticated non-admins", async (c
     assert.equal((await approvalResponse.json()).error.code, "FORBIDDEN");
     assert.equal(executionResponse.status, 403);
     assert.equal((await executionResponse.json()).error.code, "FORBIDDEN");
+
+    const whatsappStatusResponse = await fetch(`${apiUrl}/whatsapp/status`, { headers });
+    const whatsappTestResponse = await fetch(`${apiUrl}/whatsapp/test`, { method: "POST", headers });
+    const whatsappSendResponse = await fetch(`${apiUrl}/whatsapp/send`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ message: "Must not send" })
+    });
+    for (const response of [whatsappStatusResponse, whatsappTestResponse, whatsappSendResponse]) {
+      assert.equal(response.status, 403);
+      assert.equal((await response.json()).error.code, "FORBIDDEN");
+    }
   }
   const routeResponse = await fetch(`${apiUrl}/routes/shipments/507f1f77bcf86cd799439012/optimize`, { headers });
   assert.equal(routeResponse.status, 403);

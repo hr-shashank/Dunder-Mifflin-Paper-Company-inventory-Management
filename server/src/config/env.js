@@ -5,6 +5,10 @@ import { z } from "zod";
 dotenv.config({ path: fileURLToPath(new URL("../../../.env", import.meta.url)) });
 
 const isProduction = process.env.NODE_ENV === "production";
+const optionalWhatsAppNumber = z.preprocess(
+  (value) => typeof value === "string" && !value.trim() ? undefined : value,
+  z.string().regex(/^\d{8,15}$/, "WhatsApp numbers must include country code and digits only").optional()
+);
 
 const schema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
@@ -27,6 +31,11 @@ const schema = z.object({
     (value) => typeof value === "string" && !value.trim() ? undefined : value,
     z.coerce.number().positive().optional()
   ),
+  OSCAR_WHATSAPP_NUMBER: optionalWhatsAppNumber,
+  MICHAEL_SCOTT_WHATSAPP: optionalWhatsAppNumber,
+  WHATSAPP_DAILY_CRON: z.string().default("0 9 * * *"),
+  WHATSAPP_TIMEZONE: z.string().default("Asia/Kolkata"),
+  WHATSAPP_ALERT_COOLDOWN_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
   SEED_ADMIN_EMAIL: z.string().email().default("admin@dundermifflin.local"),
   SEED_ADMIN_PASSWORD: z.string().min(12).default("ChangeMe123!")
 });

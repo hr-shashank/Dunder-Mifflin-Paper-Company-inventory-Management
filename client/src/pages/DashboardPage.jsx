@@ -11,6 +11,7 @@ import LiveTrackingPreview from "../components/LiveTrackingPreview";
 import RiskRadar from "../components/RiskRadar";
 import RecoveryApprovalQueue from "../components/RecoveryApprovalQueue";
 import CommandCenterInsights from "../components/CommandCenterInsights";
+import WhatsAppBotPanel from "../components/WhatsAppBotPanel";
 
 export default function DashboardPage() {
   const { revision } = useLive();
@@ -89,6 +90,7 @@ export default function DashboardPage() {
       {canViewRisk && <RiskRadar />}
       {canViewRisk && <RecoveryApprovalQueue />}
       {canViewRisk && <CommandCenterInsights />}
+      {user?.role === "ADMIN" && <WhatsAppBotPanel />}
       <div className="dashboard-grid">
         <section className="panel chart-panel">
           <SectionTitle title="Shipment status" action={<Link className="text-link" to="/shipments">View all <ArrowRight size={15} /></Link>} />

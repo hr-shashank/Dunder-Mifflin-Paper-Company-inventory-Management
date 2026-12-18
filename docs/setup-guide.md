@@ -32,7 +32,15 @@ npm run dev
 
 The client listens on port 5173 and the API on port 4000 by default. Check `http://localhost:4000/health` before signing in at `http://localhost:5173`.
 
-## 4. Demo walkthrough
+## 4. Optional Oscar WhatsApp channel
+
+The server loads the repository-root `.env` (not `server/.env`). Set `OSCAR_WHATSAPP_NUMBER` and `MICHAEL_SCOTT_WHATSAPP` there using digits only, including the country code. Keep the real numbers in `.env`; the tracked `.env.example` intentionally contains blanks. `WHATSAPP_DAILY_CRON` defaults to 9:00 and uses `WHATSAPP_TIMEZONE` (default `Asia/Kolkata`).
+
+Start `npm run dev`, sign in as an administrator, then use the WhatsApp panel on the dashboard. Scan its QR with the sender phone through WhatsApp → Linked devices → Link a device. Confirm the sender account matches the configured Oscar number, then use **Send test update**. Only the configured Michael number is accepted for incoming commands and receives outgoing messages. On the first inbound message after the server starts, Oscar greets Michael with a numbered operations menu; `hi`, `help`, or `0` shows it again. Reply with `1` for status, `2` for risk, `3` for inventory, `4` for supplier performance, `5` for a fastest-route preview, `6` for the lowest-cost route preview, or `7` for isolated demo recovery options. Natural-language questions are also supported. Critical operational alerts and the scheduled daily briefing remain enabled.
+
+The WhatsApp Web client is an unofficial integration and can disconnect or be restricted by WhatsApp. For production, use the official WhatsApp Business Platform, an opted-in recipient, and approved message templates where required. Session files are local credentials and must never be committed.
+
+## 5. Demo walkthrough
 
 1. Sign in with the seeded administrator or logistics-manager account.
 2. Review shipment metrics and recent activity.
@@ -42,11 +50,11 @@ The client listens on port 5173 and the API on port 4000 by default. Check `http
 6. Watch shipment positions and activity update in real time; Simulation Control has the same controls.
 7. Review alerts for seeded delayed and stale-tracking scenarios.
 8. Open Recovery Center and start the isolated urgent 1,000-box order scenario. Simulate supplier failure/delay, a missing shipment, warehouse shortage, vehicle breakdown, demand surge, or road closure. Compare the inventory-transfer and alternative-supplier options, select one as an administrator, then approve and execute it. These actions change only digital-twin records; cost/capacity/inventory inputs are synthetic and do not alter live shipments or inventory.
-9. Ask Oscar to investigate a missing or delayed shipment. Oscar reads the live risk radar and prepares a pending plan for the isolated demo; approval and execution remain in Recovery Center.
+9. Ask Oscar about inventory, recorded supplier reliability, or a route preview. Route comparisons are proposals; local straight-line estimates are not road directions. Oscar can also investigate a missing or delayed shipment and prepare a pending isolated demo plan; approval and execution remain in Recovery Center.
 10. Open Live Map, select an active shipment, and compare routes under fastest, lowest-cost, or balanced objectives. Proposed routes are previews only and never replace the saved route or ETA. Configure a trusted private OSRM endpoint for drivable road alternatives.
 11. Review Inventory Predictor for automatically refreshed stockout and reorder forecasts.
 12. Reset the shipment simulation to return eligible demo shipments to their initial state. The audit timeline is retained.
 
-## 5. Production notes
+## 6. Production notes
 
 Set `NODE_ENV=production`, use strong private secrets, configure CORS to the deployed frontend, use a managed replica-set MongoDB deployment, and change seeded passwords before granting access. The health endpoint is `GET /health`.

@@ -19,7 +19,8 @@ A real-time paper-shipment operations dashboard built with React, Express, Mongo
 - Explainable shipment risk radar for overdue deliveries, stale/missing GPS, route deviations, affected orders, and optional validated Python late-delivery predictions.
 - Supplier reliability scorecards based on recorded delivery outcomes, with historical late-delivery frequency clearly distinguished from a calibrated prediction.
 - Recovery Center with an isolated 1,000-box delayed-supplier scenario, what-if disruption controls, strategy comparison, administrator approval, simulation-only execution, and audit history.
-- Page-wide Oscar assistant with inventory forecasts, shipment-risk lookups, and recovery-plan creation; recovery actions still require administrator approval.
+- Page-wide Oscar assistant with inventory forecasts, recorded-delivery supplier scorecards, proposal-only route comparisons, shipment-risk lookups, and recovery-plan creation; recovery actions still require administrator approval.
+- Optional admin-only Oscar WhatsApp channel for operational alerts, critical stock transitions, scheduled briefings, QR-linked session status, and allowlisted two-way admin chat.
 - Idempotent demo data for at least 10 documents in every application collection, including users, suppliers, warehouses, customers, inventory, shipments, shipment events, and notifications.
 
 ## Inventory assistant

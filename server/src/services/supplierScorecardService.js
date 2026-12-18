@@ -1,6 +1,8 @@
 import Shipment from "../models/Shipment.js";
 import Supplier from "../models/Supplier.js";
 
+const MINIMUM_RELIABILITY_SAMPLE = 5;
+
 export function calculateSupplierScorecard(summary = {}) {
   const shipmentCount = Number(summary.shipmentCount || 0);
   const deliveredCount = Number(summary.deliveredCount || 0);
@@ -17,6 +19,11 @@ export function calculateSupplierScorecard(summary = {}) {
     onTimeSampleCount,
     onTimeRate,
     reliabilityScore: onTimeRate,
+    reliabilitySampleStatus: onTimeSampleCount === 0
+      ? "INSUFFICIENT_HISTORY"
+      : onTimeSampleCount < MINIMUM_RELIABILITY_SAMPLE
+        ? "LIMITED_HISTORY"
+        : "ADEQUATE_HISTORY",
     historicalDelayRate: onTimeSampleCount ? Math.round((lateDeliveryCount / onTimeSampleCount) * 100) : null,
     delayEstimateMethod: onTimeSampleCount ? "OBSERVED_DELIVERY_FREQUENCY" : "INSUFFICIENT_HISTORY",
     lateDeliveryCount,

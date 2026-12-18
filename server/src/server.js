@@ -5,6 +5,8 @@ import app from "./app.js";
 import { env } from "./config/env.js";
 import { configureSockets } from "./sockets/index.js";
 import { startMonitoring } from "./services/monitoringService.js";
+import { startWhatsAppClient, stopWhatsAppClient } from "./services/whatsappService.js";
+import { startWhatsAppAutomation } from "./services/whatsappAutomationService.js";
 
 const httpServer = http.createServer(app);
 const io = new SocketServer(httpServer, {
@@ -23,6 +25,8 @@ if (!["ReplicaSetWithPrimary", "Sharded"].includes(topologyType)) {
 }
 
 const stopMonitoring = startMonitoring(io);
+startWhatsAppClient(io);
+const stopWhatsAppAutomation = startWhatsAppAutomation();
 httpServer.listen(env.PORT, () => {
   console.info(`Shipment tracker API listening on port ${env.PORT}`);
 });
@@ -30,6 +34,12 @@ httpServer.listen(env.PORT, () => {
 async function shutdown(signal) {
   console.info(`${signal} received; shutting down`);
   stopMonitoring();
+  stopWhatsAppAutomation();
+  try {
+    await stopWhatsAppClient();
+  } catch (error) {
+    console.error("WhatsApp client shutdown failed:", error);
+  }
   io.close();
   await new Promise((resolve) => httpServer.close(resolve));
   await mongoose.disconnect();

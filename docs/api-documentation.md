@@ -68,6 +68,20 @@ Simulation endpoints require an administrator or logistics manager. Reset affect
 
 The urgent-order scenario is stored separately from operational shipments and inventory. Its inventory, supplier costs, capacities, and lead times are synthetic. Disruption events are applied to the twin snapshot and invalidate any pending/approved plan for the previous scenario revision. Scenario changes and plan creation/approval/execution serialize transactionally against a scenario workflow version. Executing a plan updates only the simulation snapshot, simulated notification entries, recovery plan, and audit log. Route durations are local coordinate-based estimates, not live routing-service results.
 
+## Oscar WhatsApp channel
+
+These endpoints are administrator-only and always send to the configured recipient; clients cannot choose a destination.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/whatsapp/status` | Connection state, pending QR data URL, configured numbers, and recent logs |
+| POST | `/whatsapp/test` | Send a test update to the configured recipient |
+| POST | `/whatsapp/send` | Send an administrator-entered message to the configured recipient; body `{ "message": "..." }` |
+
+Set `OSCAR_WHATSAPP_NUMBER`, `MICHAEL_SCOTT_WHATSAPP`, and `WHATSAPP_DAILY_CRON` in the repository-root `.env`. The bot accepts incoming chats only from the configured recipient. Outgoing alert keys are deduplicated and message logs expire after 90 days. The WhatsApp Web client is unofficial; production deployments should prefer the official WhatsApp Business Platform.
+
 ## Socket.IO
 
 Connect to the API origin with `auth: { token }`. The server emits `shipment.updated`, `shipment.created`, `shipment.alert.created`, `shipment.alert.resolved`, `simulation.reset`, `simulation.updated`, `recovery.plan.created`, `recovery.plan.approved`, and `recovery.plan.executed`. Clients may request `shipment:subscribe` with a shipment ID; the server verifies access before joining the room.
+
+Administrator sockets additionally join the `admin` room and receive `whatsapp:qr`, `whatsapp:status`, and `whatsapp:message`.

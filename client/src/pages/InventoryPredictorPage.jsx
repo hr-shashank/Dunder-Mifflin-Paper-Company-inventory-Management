@@ -28,6 +28,7 @@ function formatStockoutDate(value) {
 export default function InventoryPredictorPage() {
   const [items, setItems] = useState([]);
   const [summary, setSummary] = useState("");
+  const [lastUpdated, setLastUpdated] = useState(null);
   const [filter, setFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -39,6 +40,7 @@ export default function InventoryPredictorPage() {
       const { summary: nextSummary, items: nextItems } = unwrap(await api.get("/assistant/insights"));
       setSummary(nextSummary);
       setItems(nextItems);
+      setLastUpdated(new Date());
       setError("");
     } catch (requestError) {
       setError(getErrorMessage(requestError));
@@ -80,7 +82,7 @@ export default function InventoryPredictorPage() {
       <PageHeader
         eyebrow="CHECKPOINT 2 · INVENTORY PREDICTOR"
         title="Inventory predictor"
-        description="Spot shortages early and plan what to reorder. Forecasts refresh automatically every minute."
+        description="Read-only forecasts refresh every minute while this page is open. No purchase orders or stock quantities are changed automatically."
         actions={<button className="button button-secondary" onClick={load} disabled={loading}><RefreshCw size={16} /> Refresh predictions</button>}
       />
 
@@ -92,6 +94,11 @@ export default function InventoryPredictorPage() {
           <span className="eyebrow">SHORTAGE FORECAST</span>
           <h2>Predict before stock runs out</h2>
           <p>{summary || "Forecasts combine on-hand stock, average daily demand, supplier lead time, and safety stock."}</p>
+          <small className="predictor-updated">
+            {lastUpdated
+              ? `Last refreshed ${lastUpdated.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+              : "Waiting for the first forecast"}
+          </small>
         </div>
       </section>
 
@@ -187,7 +194,7 @@ export default function InventoryPredictorPage() {
 
       <div className="panel predictor-method">
         <strong>How the forecast works</strong>
-        <span>Forecasts refresh every 60 seconds. Days of cover = on-hand stock ÷ average daily demand. The reorder point includes supplier lead-time demand plus safety stock. Suggested orders target 14 days of coverage after lead time.</span>
+        <span>Forecasts refresh every 60 seconds while this page is open. Days of cover = on-hand stock ÷ average daily demand. The reorder point includes supplier lead-time demand plus safety stock. Suggested orders target 14 days of coverage after lead time; verify counts before ordering.</span>
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import { io } from "socket.io-client";
 import { useAuth } from "./AuthContext";
 import { apiOrigin } from "../services/api";
 
-const LiveContext = createContext({ revision: 0, connected: false, status: "OFFLINE" });
+const LiveContext = createContext({ revision: 0, connected: false, status: "OFFLINE", socket: null });
 
 export function LiveProvider({ children }) {
   const { isAuthenticated } = useAuth();
@@ -11,12 +11,14 @@ export function LiveProvider({ children }) {
   const [connected, setConnected] = useState(false);
   const [lastEventAt, setLastEventAt] = useState(null);
   const [statusTime, setStatusTime] = useState(Date.now());
+  const [socketClient, setSocketClient] = useState(null);
   const token = localStorage.getItem("dm-token");
 
   useEffect(() => {
     if (!isAuthenticated || !token) {
       setConnected(false);
       setLastEventAt(null);
+      setSocketClient(null);
       return undefined;
     }
     const socket = io(apiOrigin, {
@@ -25,6 +27,7 @@ export function LiveProvider({ children }) {
       reconnectionAttempts: Infinity,
       reconnectionDelayMax: 5000
     });
+    setSocketClient(socket);
     const refresh = () => {
       setRevision((value) => value + 1);
       setLastEventAt(Date.now());
@@ -46,6 +49,7 @@ export function LiveProvider({ children }) {
     return () => {
       socket.disconnect();
       setConnected(false);
+      setSocketClient(null);
     };
   }, [isAuthenticated, token]);
 
@@ -58,7 +62,7 @@ export function LiveProvider({ children }) {
   }, [connected, lastEventAt]);
 
   const status = connected ? "LIVE" : lastEventAt && statusTime - lastEventAt < 5 * 60 * 1000 ? "STALE" : "OFFLINE";
-  const value = useMemo(() => ({ revision, connected, status }), [revision, connected, status]);
+  const value = useMemo(() => ({ revision, connected, status, socket: socketClient }), [revision, connected, status, socketClient]);
   return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
 }
 

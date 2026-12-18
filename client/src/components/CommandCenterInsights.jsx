@@ -83,7 +83,7 @@ export default function CommandCenterInsights() {
                 <PackageCheck size={14} />
                 <strong>{supplier.name}</strong>
                 <span>{supplier.reliabilityScore}% on-time</span>
-                <small>{supplier.onTimeSampleCount} dated deliveries</small>
+                <small>{supplier.onTimeSampleCount} dated deliveries{supplier.reliabilitySampleStatus === "LIMITED_HISTORY" ? " · limited sample" : ""}</small>
               </div>
             ))}
           </div>

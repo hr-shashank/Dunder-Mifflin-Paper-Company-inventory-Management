@@ -78,6 +78,11 @@ export default function DirectoryPage({ kind }) {
             const tone = cardTones[index % cardTones.length];
             const locationType = isSupplier ? "supplier" : "warehouse";
             const scorecard = scorecards[record._id];
+            const reliabilityEvidence = scorecard?.reliabilitySampleStatus === "LIMITED_HISTORY"
+              ? `${scorecard.onTimeSampleCount} dated deliveries · limited sample`
+              : scorecard?.onTimeSampleCount
+                ? `${scorecard.onTimeSampleCount} dated deliveries`
+                : "No dated delivery outcomes";
             return <Link
               className={`panel directory-card directory-card-${tone}`}
               to={`/map?type=${locationType}&id=${encodeURIComponent(record._id)}`}
@@ -94,7 +99,7 @@ export default function DirectoryPage({ kind }) {
                   <div className="supplier-scorecard-stats">
                     <div><span>Shipments</span><strong>{scorecard?.shipmentCount ?? 0}</strong></div>
                     <div><span>Delivered</span><strong>{scorecard?.completionRate == null ? "—" : `${scorecard.completionRate}%`}</strong><small>{scorecard?.deliveredCount || 0} shipments</small></div>
-                    <div><span>Reliability</span><strong>{scorecard?.reliabilityScore == null ? "Not rated" : `${scorecard.reliabilityScore}%`}</strong><small>On-time rate · {scorecard?.onTimeSampleCount || 0} dated deliveries</small></div>
+                    <div><span>Reliability</span><strong>{scorecard?.reliabilityScore == null ? "Not rated" : `${scorecard.reliabilityScore}%`}</strong><small>On-time rate · {reliabilityEvidence}</small></div>
                     <div><span>Historical delay</span><strong>{scorecard?.historicalDelayRate == null ? "Not rated" : `${scorecard.historicalDelayRate}%`}</strong><small>Observed late-delivery frequency, not a calibrated forecast</small></div>
                     <div><span>Avg late</span><strong>{scorecard?.averageLateHours == null ? "—" : `${scorecard.averageLateHours}h`}</strong><small>{scorecard?.lateDeliveryCount || 0} late deliveries</small></div>
                   </div>

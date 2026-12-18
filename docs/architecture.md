@@ -44,7 +44,7 @@ The simulation service advances demo shipments along their stored route points a
 
 ## Supplier scorecards
 
-The manager-only supplier scorecard groups shipments by active supplier. Completion rate uses delivered shipments divided by all shipments; on-time reliability uses only delivered shipments with recorded actual delivery times. Average lateness is calculated from late deliveries only, and suppliers without delivery history remain unrated.
+The manager-only supplier scorecard groups shipments by active supplier. Completion rate uses delivered shipments divided by all shipments; on-time reliability uses only delivered shipments with recorded actual delivery times. Average lateness is calculated from late deliveries only, and suppliers without delivery history remain unrated. Reliability samples with fewer than five dated deliveries are marked as limited evidence; the sample threshold does not alter the observed rate.
 
 ## Predictive shipment risk
 
