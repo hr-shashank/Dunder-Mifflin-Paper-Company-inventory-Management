@@ -11,6 +11,7 @@ import AlertsPage from "./pages/AlertsPage";
 import SimulationPage from "./pages/SimulationPage";
 import DirectoryPage from "./pages/DirectoryPage";
 import InventoryPredictorPage from "./pages/InventoryPredictorPage";
+import RecoveryPage from "./pages/RecoveryPage";
 
 function RequireAuth({ children }) {
   const { isAuthenticated } = useAuth();
@@ -31,6 +32,13 @@ function RequireInventoryAccess({ children }) {
     : <Navigate to="/" replace />;
 }
 
+function RequireRecoveryAccess({ children }) {
+  const { user } = useAuth();
+  return ["ADMIN", "LOGISTICS_MANAGER", "WAREHOUSE_MANAGER"].includes(user?.role)
+    ? children
+    : <Navigate to="/" replace />;
+}
+
 export default function App() {
   return (
     <Routes>
@@ -43,6 +51,7 @@ export default function App() {
         <Route path="map" element={<MapPage />} />
         <Route path="alerts" element={<AlertsPage />} />
         <Route path="inventory-predictor" element={<RequireInventoryAccess><InventoryPredictorPage /></RequireInventoryAccess>} />
+        <Route path="recovery" element={<RequireRecoveryAccess><RecoveryPage /></RequireRecoveryAccess>} />
         <Route path="suppliers" element={<DirectoryPage kind="suppliers" />} />
         <Route path="warehouses" element={<DirectoryPage kind="warehouses" />} />
         <Route path="simulation" element={<RequireOperations><SimulationPage /></RequireOperations>} />

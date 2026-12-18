@@ -40,7 +40,25 @@ Socket.IO uses the same visibility rules for shipment-specific subscriptions.
 
 ## Demo movement and monitoring
 
-The simulation service advances demo shipments along their stored route points and submits updates to the event API. Seeded demo profiles include a shipment that randomly pauses between updates and one that stops reporting; monitoring flags the latter as stale tracking, not confirmed loss. A single timer per API process prevents duplicate local tick loops. Monitoring creates deduplicated alerts for overdue deliveries and stale tracking reports.
+The simulation service advances demo shipments along their stored route points and submits updates to the event API. Manager-configured launch delays and drive/break intervals gate movement for assigned drivers; during a scheduled wait or break, stationary location updates keep tracking fresh. Each simulator tick represents 15 accelerated simulation minutes, and schedule progress is tracked per driver for the active session. Seeded demo shipments include fresh in-transit examples and an overdue in-transit example; overdue is derived from the expected delivery time, not stored as a shipment status. Other seeded profiles include a shipment that randomly pauses between updates and one that stops reporting; monitoring flags the latter as stale tracking, not confirmed loss. A single timer per API process prevents duplicate local tick loops. Monitoring creates deduplicated alerts for overdue deliveries and stale tracking reports.
+
+## Supplier scorecards
+
+The manager-only supplier scorecard groups shipments by active supplier. Completion rate uses delivered shipments divided by all shipments; on-time reliability uses only delivered shipments with recorded actual delivery times. Average lateness is calculated from late deliveries only, and suppliers without delivery history remain unrated.
+
+## Predictive shipment risk
+
+`GET /api/v1/risk/shipments` combines explicit operational rules (overdue ETA, stale GPS, missing location, and route deviation) with an optional Python late-delivery model. The model uses only recorded delivery labels, requires enough examples from both classes, and withholds predictions when cross-validation is inadequate. A missing model prediction never suppresses rule-based alert evidence.
+
+## Warehouse monitoring and route proposals
+
+Inventory forecasts reuse `InventoryItem` on-hand quantities, daily-demand assumptions, supplier lead times, and safety stock. The Inventory Predictor and dashboard refresh automatically every 60 seconds; they do not write inventory. Active-shipment route options are calculated on request. A trusted private OSRM-compatible endpoint can provide real road geometry and travel times; without it, the UI labels straight-line distance as a non-navigable reference. Route options are proposals and never modify a shipment route or ETA. Transport cost is shown only when `ROUTE_COST_PER_KM` is configured; the current schema has no fleet capacity or availability records, so vehicle assignment is not inferred.
+
+## Recovery planning and digital twin
+
+The Recovery Center persists isolated scenario snapshots in `Simulation`, strategy comparisons and approvals in `RecoveryPlan`, and append-only change records in `AuditLog`. The digital twin can model supplier failure/delay, missing shipments, warehouse shortages, vehicle breakdowns, demand surges, and road closures. The demo snapshot references existing supplier/warehouse identities and coordinates, but its box counts, supplier capacity, costs, and lead times are explicitly synthetic. Local route estimates use coordinate distance and an uncertainty allowance; they are not live traffic or road-network calculations.
+
+Recovery plan creation, approval, disruption updates, and execution serialize through a versioned scenario document inside MongoDB transactions, preventing a concurrent what-if change from leaving an actionable stale plan. Recovery execution is administrator-only and transactional. It verifies the plan approval and scenario revision, updates the simulation inventory and shipment-assignment snapshots, records simulated driver/customer notifications, and writes an audit entry before emitting Socket.IO events. Scenario audit history includes creation, disruption, invalidation, approval, and execution records. These operations do not update production `Shipment` or `InventoryItem` documents or send operational notifications. Oscar calls the same risk and recovery services for investigations, but cannot approve or execute a plan.
 
 ## Deployment
 

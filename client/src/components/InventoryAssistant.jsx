@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Bot, ChevronDown, ChevronUp, LoaderCircle, PackageCheck, Send, Sparkles, Trash2, X } from "lucide-react";
+import { Link } from "react-router-dom";
 import { api, getErrorMessage, unwrap } from "../services/api";
 
 const starterQuestions = [
   "Show all inventory",
   "What needs restocking?",
   "Which item may run out first?",
-  "Show healthy items"
+  "Show healthy items",
+  "Investigate the missing shipment and compare recovery options"
 ];
 const welcomeMessage = "Hi, I’m Oscar. I can check stock risk and suggest reorder quantities.";
 
@@ -38,6 +40,30 @@ function StockCards({ items }) {
         </article>
       ))}
     </div>
+  );
+}
+
+function RecoveryCards({ riskEvidence, recoveryPlan }) {
+  if (!recoveryPlan) return null;
+  const recommended = recoveryPlan.strategies.find(({ strategyId }) => strategyId === recoveryPlan.recommendedStrategyId);
+
+  return (
+    <article className="assistant-recovery-card">
+      {riskEvidence && (
+        <div className="assistant-recovery-evidence">
+          <strong>Live shipment evidence · {riskEvidence.trackingId}</strong>
+          {riskEvidence.reasons.map((reason) => <span key={reason.code}>{reason.evidence}</span>)}
+        </div>
+      )}
+      <div className="assistant-recovery-summary">
+        <strong>Isolated 1,000-box demo plan · {recoveryPlan.status.replaceAll("_", " ").toLowerCase()}</strong>
+        <span>{recommended ? `Recommended: ${recommended.label} · ${recommended.estimatedDeliveryHours}h · $${recommended.estimatedCost.toFixed(2)}` : "No feasible strategy was found."}</span>
+      </div>
+      <Link className="assistant-recovery-link" to={`/recovery?simulationId=${recoveryPlan.simulationId}`}>
+        Review strategies and approval
+      </Link>
+      <small>This demo plan is separate from live shipment and inventory records.</small>
+    </article>
   );
 }
 
@@ -116,12 +142,14 @@ export default function InventoryAssistant() {
     setSending(true);
 
     try {
-      const { reply, items } = unwrap(await api.post("/assistant/chat", { message }));
+      const { reply, items, riskEvidence, recoveryPlan } = unwrap(await api.post("/assistant/chat", { message }));
       setMessages((current) => [...current, {
         id: messageId(),
         role: "assistant",
         text: reply,
-        items
+        items,
+        riskEvidence,
+        recoveryPlan
       }]);
     } catch (error) {
       setMessages((current) => [...current, {
@@ -163,7 +191,7 @@ export default function InventoryAssistant() {
             <div className="assistant-avatar"><Bot size={19} /></div>
             <div className="assistant-title">
               <strong>Oscar</strong>
-              <span><i /> Inventory forecast assistant</span>
+              <span><i /> Inventory + recovery assistant</span>
             </div>
             <div className="assistant-header-actions">
               <button className="assistant-clear" onClick={clearChat} disabled={loadingInsights || sending} aria-label="Clear chat" title="Clear chat"><Trash2 size={16} /></button>
@@ -178,6 +206,7 @@ export default function InventoryAssistant() {
                 <div className="assistant-message-content">
                   <div className="assistant-bubble">{message.text}</div>
                   <StockCards items={message.items} />
+                  <RecoveryCards riskEvidence={message.riskEvidence} recoveryPlan={message.recoveryPlan} />
                 </div>
               </div>
             ))}
@@ -214,7 +243,7 @@ export default function InventoryAssistant() {
             <input
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder="Ask about stock or restocking…"
+              placeholder="Ask about stock or a shipment…"
               aria-label="Message Oscar"
               maxLength={500}
               disabled={loadingInsights}

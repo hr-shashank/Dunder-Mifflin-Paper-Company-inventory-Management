@@ -17,6 +17,7 @@ const navigation = [
   { to: "/map", label: "Live map", icon: MapPinned },
   { to: "/alerts", label: "Alerts", icon: AlertTriangle },
   { to: "/inventory-predictor", label: "Inventory predictor", icon: TrendingUp, roles: ["ADMIN", "LOGISTICS_MANAGER", "WAREHOUSE_MANAGER"] },
+  { to: "/recovery", label: "Recovery center", icon: Activity, roles: ["ADMIN", "LOGISTICS_MANAGER", "WAREHOUSE_MANAGER"] },
   { to: "/suppliers", label: "Suppliers", icon: PackageCheck },
   { to: "/warehouses", label: "Warehouses", icon: Warehouse }
 ];

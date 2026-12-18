@@ -37,6 +37,10 @@ Event payload fields include `eventId`, `trackingId`, `eventType`, `source`, `ti
 - `PATCH /notifications/:id/read`
 - `GET /users`, `PATCH /users/:id` (administrator)
 
+## Route optimization
+
+`GET /routes/shipments/:id/optimize?objective=FASTEST|LOWEST_COST|BALANCED` is available to administrators and logistics managers. It compares available road-route alternatives for an active shipment and returns route geometry for map preview. Results are proposals only; the shipment route and ETA are not changed. Set the server-only `OSRM_BASE_URL` to a trusted, private OSRM-compatible service to enable road-route alternatives. Without it, the API returns the recorded route and a clearly marked straight-line reference, not a navigable route. `ROUTE_COST_PER_KM` optionally enables transparent distance-based transport-cost estimates; vehicle capacity and fleet availability are not modeled.
+
 ## Simulation
 
 - `GET /simulation/status`
@@ -47,6 +51,23 @@ Event payload fields include `eventId`, `trackingId`, `eventType`, `source`, `ti
 
 Simulation endpoints require an administrator or logistics manager. Reset affects only demo shipments associated with the selected simulation session and preserves event history.
 
+## Shipment risk and recovery
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | `/risk/shipments` | Administrator, logistics manager, or warehouse manager |
+| POST | `/digital-twin/urgent-order` | Administrator, logistics manager, or warehouse manager |
+| GET | `/digital-twin/scenarios/:id` | Administrator, logistics manager, or warehouse manager |
+| POST | `/digital-twin/scenarios/:id/disruptions` | Administrator or logistics manager; validated what-if event type and impact |
+| POST | `/recovery/plans` | Administrator, logistics manager, or warehouse manager; body `{ "simulationId": "..." }` |
+| GET | `/recovery/plans` | Administrator, logistics manager, or warehouse manager; optional `status` and `simulationId` filters |
+| POST | `/recovery/plans/:id/approve` | Administrator; body `{ "strategyId": "..." }` |
+| POST | `/recovery/plans/:id/execute` | Administrator; plan must be approved and its scenario revision unchanged |
+| GET | `/recovery/scenarios/:id/audit` | Administrator or logistics manager |
+| GET | `/recovery/audit` | Administrator or logistics manager |
+
+The urgent-order scenario is stored separately from operational shipments and inventory. Its inventory, supplier costs, capacities, and lead times are synthetic. Disruption events are applied to the twin snapshot and invalidate any pending/approved plan for the previous scenario revision. Scenario changes and plan creation/approval/execution serialize transactionally against a scenario workflow version. Executing a plan updates only the simulation snapshot, simulated notification entries, recovery plan, and audit log. Route durations are local coordinate-based estimates, not live routing-service results.
+
 ## Socket.IO
 
-Connect to the API origin with `auth: { token }`. The server emits `shipment.updated`, `shipment.created`, `shipment.alert.created`, `shipment.alert.resolved`, and `simulation.reset`. Clients may request `shipment:subscribe` with a shipment ID; the server verifies access before joining the room.
+Connect to the API origin with `auth: { token }`. The server emits `shipment.updated`, `shipment.created`, `shipment.alert.created`, `shipment.alert.resolved`, `simulation.reset`, `simulation.updated`, `recovery.plan.created`, `recovery.plan.approved`, and `recovery.plan.executed`. Clients may request `shipment:subscribe` with a shipment ID; the server verifies access before joining the room.

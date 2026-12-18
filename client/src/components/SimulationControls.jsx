@@ -1,20 +1,33 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, CirclePause, CirclePlay, RotateCcw } from "lucide-react";
 import { api, getErrorMessage, unwrap } from "../services/api";
 import { ErrorState, LoadingState } from "./UI";
 import { useLive } from "../context/LiveContext";
 
+const defaultDriverSchedule = {
+  launchDelayMinutes: 0,
+  driveMinutesBeforeBreak: 30,
+  breakDurationMinutes: 15
+};
+
 export default function SimulationControls({ compact = false }) {
   const { revision } = useLive();
   const [status, setStatus] = useState(null);
+  const [driverSchedule, setDriverSchedule] = useState(defaultDriverSchedule);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const scheduleLoaded = useRef(false);
 
   const load = useCallback(async () => {
     try {
-      setStatus(unwrap(await api.get("/simulation/status")));
+      const result = unwrap(await api.get("/simulation/status"));
+      setStatus(result);
+      if (!scheduleLoaded.current || result.running) {
+        setDriverSchedule(result.driverSchedule || defaultDriverSchedule);
+        scheduleLoaded.current = true;
+      }
       setError("");
     } catch (requestError) {
       setError(getErrorMessage(requestError));
@@ -30,9 +43,11 @@ export default function SimulationControls({ compact = false }) {
     setError("");
     setMessage("");
     try {
-      const response = await api.post(`/simulation/${action}`);
+      const payload = action === "start" ? driverSchedule : undefined;
+      const response = await api.post(`/simulation/${action}`, payload);
       const result = unwrap(response);
       setStatus(result);
+      setDriverSchedule(result.driverSchedule || driverSchedule);
       const labels = { start: "started", pause: "paused", resume: "resumed" };
       setMessage(action === "reset"
         ? `Reset ${result.resetCount} demo shipments. Existing event history was preserved.`
@@ -75,6 +90,56 @@ export default function SimulationControls({ compact = false }) {
           <div><span>Started</span><strong>{status?.startedAt ? new Date(status.startedAt).toLocaleString() : "—"}</strong></div>
           <div><span>Tick interval</span><strong>{((status?.intervalMs || 5000) / 1000).toFixed(1)} seconds</strong></div>
         </div>
+        {!compact && (
+          <section className="simulation-driver-settings">
+            <div className="simulation-driver-settings-heading">
+              <strong>Driver schedule</strong>
+              <span>{status?.running ? "In effect for this session" : "Set before starting"}</span>
+            </div>
+            <div className="form-grid simulation-schedule-grid">
+              <label>
+                Launch delay (minutes)
+                <input
+                  type="number"
+                  name="launchDelayMinutes"
+                  min="0"
+                  max="1440"
+                  step="15"
+                  value={driverSchedule.launchDelayMinutes}
+                  disabled={working || status?.running}
+                  onChange={(event) => setDriverSchedule({ ...driverSchedule, launchDelayMinutes: Number(event.target.value) })}
+                />
+              </label>
+              <label>
+                Drive before break (minutes)
+                <input
+                  type="number"
+                  name="driveMinutesBeforeBreak"
+                  min="15"
+                  max="720"
+                  step="15"
+                  value={driverSchedule.driveMinutesBeforeBreak}
+                  disabled={working || status?.running}
+                  onChange={(event) => setDriverSchedule({ ...driverSchedule, driveMinutesBeforeBreak: Number(event.target.value) })}
+                />
+              </label>
+              <label>
+                Break duration (minutes)
+                <input
+                  type="number"
+                  name="breakDurationMinutes"
+                  min="0"
+                  max="180"
+                  step="15"
+                  value={driverSchedule.breakDurationMinutes}
+                  disabled={working || status?.running}
+                  onChange={(event) => setDriverSchedule({ ...driverSchedule, breakDurationMinutes: Number(event.target.value) })}
+                />
+              </label>
+            </div>
+            <small>Applies to assigned demo shipments. Each simulator tick represents 15 simulated minutes; values round up to a full tick.</small>
+          </section>
+        )}
         {!compact && <div className="simulation-actions">{actions}</div>}
       </section>
     </div>

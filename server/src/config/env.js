@@ -18,6 +18,15 @@ const schema = z.object({
   SIMULATOR_INTERVAL_MS: z.coerce.number().int().positive().default(5000),
   STALE_AFTER_MINUTES: z.coerce.number().positive().default(5),
   MONITOR_INTERVAL_MS: z.coerce.number().int().positive().default(60000),
+  PYTHON_EXECUTABLE: z.string().default("python"),
+  OSRM_BASE_URL: z.preprocess(
+    (value) => typeof value === "string" && !value.trim() ? undefined : value,
+    z.string().url().optional()
+  ),
+  ROUTE_COST_PER_KM: z.preprocess(
+    (value) => typeof value === "string" && !value.trim() ? undefined : value,
+    z.coerce.number().positive().optional()
+  ),
   SEED_ADMIN_EMAIL: z.string().email().default("admin@dundermifflin.local"),
   SEED_ADMIN_PASSWORD: z.string().min(12).default("ChangeMe123!")
 });

@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CircleHelp, MapPin, Maximize2, Minimize2, RefreshCw } from "lucide-react";
+import { CircleHelp, Clock3, MapPin, Maximize2, Minimize2, RefreshCw, Route } from "lucide-react";
 import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import { api, getErrorMessage, unwrap } from "../services/api";
@@ -51,6 +51,11 @@ export default function MapPage() {
   const [selectedId, setSelectedId] = useState("");
   const [mapFullscreen, setMapFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState("");
+  const [routeObjective, setRouteObjective] = useState("BALANCED");
+  const [routeOptimization, setRouteOptimization] = useState(null);
+  const [activeRouteOptionId, setActiveRouteOptionId] = useState("");
+  const [routeOptimizationLoading, setRouteOptimizationLoading] = useState(false);
+  const [routeOptimizationError, setRouteOptimizationError] = useState("");
   const mapFrameRef = useRef(null);
 
   useEffect(() => {
@@ -108,9 +113,16 @@ export default function MapPage() {
     }
   }, [focusId, focusType]);
   useEffect(() => { load(); }, [load, revision]);
+  useEffect(() => {
+    setRouteOptimization(null);
+    setActiveRouteOptionId("");
+    setRouteOptimizationError("");
+  }, [selectedId]);
   const selected = shipments.find((shipment) => shipment._id === selectedId);
   const selectedPosition = coordinates(selected?.currentLocation);
   const selectedRoute = selected?.route?.map((point) => coordinates(point)).filter(Boolean) || [];
+  const activeRouteOption = routeOptimization?.options.find((option) => option.optionId === activeRouteOptionId);
+  const mapRoute = activeRouteOption?.geometry || selectedRoute;
   const focusRecord = focusType === "warehouse"
     ? warehouses.find((warehouse) => warehouse._id === focusId)
     : focusType === "supplier"
@@ -123,6 +135,28 @@ export default function MapPage() {
   const enRouteShipments = relatedShipments.filter((shipment) => enRouteStatuses.has(shipment.currentStatus));
   const visibleShipments = focusRecord && enRouteShipments.length ? enRouteShipments : relatedShipments;
   const locationTypeLabel = focusType === "supplier" ? "supplier" : "warehouse";
+
+  async function optimizeSelectedRoute() {
+    if (!selectedId) return;
+    setRouteOptimizationLoading(true);
+    setRouteOptimizationError("");
+    try {
+      const { optimization } = unwrap(await api.get(`/routes/shipments/${selectedId}/optimize`, {
+        params: { objective: routeObjective }
+      }));
+      setRouteOptimization(optimization);
+      setActiveRouteOptionId(
+        optimization.recommendedOptionId
+          || optimization.options.find((option) => option.kind === "CURRENT")?.optionId
+          || optimization.options[0]?.optionId
+          || ""
+      );
+    } catch (requestError) {
+      setRouteOptimizationError(getErrorMessage(requestError));
+    } finally {
+      setRouteOptimizationLoading(false);
+    }
+  }
 
   return (
     <div className="page">
@@ -160,7 +194,7 @@ export default function MapPage() {
               <MapViewport
                 selectedId={selectedId}
                 position={selectedPosition}
-                route={selectedRoute}
+                route={mapRoute}
                 focusPosition={focusPosition}
                 focusKey={`${focusType || ""}:${focusId || ""}:${focusPosition?.join(",") || ""}`}
               />
@@ -194,6 +228,19 @@ export default function MapPage() {
                   </AnimatedShipmentMarker>
                 </Fragment>;
               })}
+              {activeRouteOption?.geometry?.length > 1 && (
+                <Polyline
+                  positions={activeRouteOption.geometry}
+                  pathOptions={{
+                    color: "#a78bfa",
+                    weight: 5,
+                    opacity: 0.9,
+                    dashArray: activeRouteOption.navigable ? undefined : "7 8",
+                    lineCap: "round",
+                    lineJoin: "round"
+                  }}
+                />
+              )}
             </MapContainer>
             <div className="map-disclaimer"><MapPin size={14} /> Position data is simulated for demonstration</div>
           </section>
@@ -221,6 +268,81 @@ export default function MapPage() {
               <span className="eyebrow">SELECTED SHIPMENT</span>
               <strong>{selected.trackingId}</strong><StatusBadge status={selected.currentStatus} />
               <Link className="button button-primary button-full" to={`/shipments/${selected._id}`}>View shipment details</Link>
+              {canOperate && (
+                <section className="route-optimizer-card" aria-label="Route optimizer">
+                  <div className="route-optimizer-heading"><Route size={15} /><strong>Route optimizer</strong></div>
+                  <label>
+                    Optimization objective
+                    <select
+                      value={routeObjective}
+                      onChange={(event) => {
+                        setRouteObjective(event.target.value);
+                        setRouteOptimization(null);
+                        setActiveRouteOptionId("");
+                      }}
+                    >
+                      <option value="FASTEST">Fastest delivery</option>
+                      <option value="LOWEST_COST">Lowest estimated cost</option>
+                      <option value="BALANCED">Balanced distance and time</option>
+                    </select>
+                  </label>
+                  <button className="button button-secondary button-full" onClick={optimizeSelectedRoute} disabled={routeOptimizationLoading}>
+                    <Route size={14} /> {routeOptimizationLoading ? "Comparing routes…" : "Compare route options"}
+                  </button>
+                  {routeOptimizationError && <div className="route-optimizer-error" role="alert">{routeOptimizationError}</div>}
+                  {routeOptimization && (
+                    <>
+                      <div className="route-optimizer-source">
+                        {routeOptimization.routeSource === "OSRM"
+                          ? "OSRM road-route comparison"
+                          : "Local reference only · road routing not configured"}
+                      </div>
+                      <div className="route-optimizer-options">
+                        {routeOptimization.options.map((option) => {
+                          const timeDelta = option.deltaFromCurrent?.travelTimeHours;
+                          const distanceDelta = option.deltaFromCurrent?.distanceKm;
+                          const timeDeltaLabel = timeDelta === undefined || timeDelta === null
+                            ? null
+                            : timeDelta === 0
+                              ? "same ETA"
+                              : `${Math.abs(timeDelta).toFixed(1)} h ${timeDelta < 0 ? "faster" : "slower"}`;
+                          const distanceDeltaLabel = distanceDelta === undefined || distanceDelta === null
+                            ? null
+                            : distanceDelta === 0
+                              ? "same distance"
+                              : `${Math.abs(distanceDelta).toFixed(1)} km ${distanceDelta < 0 ? "shorter" : "longer"}`;
+                          return (
+                            <button
+                              type="button"
+                              key={option.optionId}
+                              className={`route-optimizer-option ${activeRouteOptionId === option.optionId ? "is-selected" : ""}`}
+                              onClick={() => setActiveRouteOptionId(option.optionId)}
+                            >
+                              <span>
+                                <strong>{option.label}</strong>
+                                {option.optionId === routeOptimization.recommendedOptionId && <small>Recommended</small>}
+                              </span>
+                              <span className="route-optimizer-metrics">
+                                <span>{option.distanceKm.toFixed(1)} km</span>
+                                <span><Clock3 size={12} /> {option.travelTimeHours === null ? "ETA unavailable" : `${option.travelTimeHours.toFixed(1)} h`}</span>
+                                <span>{option.estimatedCost === null ? "Cost n/a" : `$${option.estimatedCost.toFixed(2)}`}</span>
+                              </span>
+                              {timeDeltaLabel && (
+                                <small className="route-optimizer-delta">
+                                  {timeDeltaLabel}{distanceDeltaLabel ? ` · ${distanceDeltaLabel}` : ""} relative to saved route
+                                </small>
+                              )}
+                              {!option.navigable && <small className="route-optimizer-reference">Reference only—not a drivable route.</small>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <small className="route-optimizer-note">{routeOptimization.disclaimer}</small>
+                      <small className="route-optimizer-note">{routeOptimization.vehicle.note}</small>
+                    </>
+                  )}
+                </section>
+              )}
             </div>}
           </aside>
         </div>

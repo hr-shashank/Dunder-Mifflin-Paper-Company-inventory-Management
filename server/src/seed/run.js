@@ -60,7 +60,8 @@ const statuses = [
   "DELIVERED", "DELIVERED", "CREATED", "PICKED_UP", "IN_TRANSIT", "IN_TRANSIT",
   "OUT_FOR_DELIVERY", "DELIVERED", "DELIVERED", "CREATED", "IN_TRANSIT", "DELIVERED",
   "IN_TRANSIT", "OUT_FOR_DELIVERY", "PICKED_UP", "DELIVERED", "IN_TRANSIT",
-  "OUT_FOR_DELIVERY", "DELIVERED", "IN_TRANSIT", "PICKED_UP", "DELIVERED"
+  "OUT_FOR_DELIVERY", "DELIVERED", "IN_TRANSIT", "PICKED_UP", "DELIVERED",
+  "IN_TRANSIT", "IN_TRANSIT"
 ];
 const statusPath = ["CREATED", "PICKED_UP", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"];
 
@@ -256,7 +257,7 @@ try {
     );
     const delivered = status === "DELIVERED";
     const stale = index === 7 || index === 30;
-    const delayed = index === 8 || index === 31;
+    const delayed = index === 8 || index === 31 || index === 41;
     const simulationBehavior = stale ? "REPORTING_OUTAGE" : delayed ? "DELAY_PRONE" : "NORMAL";
     const baseTime = new Date(Date.now() - (statuses.length - index) * 90 * 60_000);
     const routeIndex = delivered || status === "OUT_FOR_DELIVERY"
@@ -294,9 +295,9 @@ try {
           lastLocationUpdate: stale ? new Date(Date.now() - 11 * 60_000) : new Date(),
           trackingSource: "SIMULATOR",
           simulationSessionId: null,
-          isDemo: true
-        },
-        $set: { simulationBehavior }
+          isDemo: true,
+          simulationBehavior
+        }
       },
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );

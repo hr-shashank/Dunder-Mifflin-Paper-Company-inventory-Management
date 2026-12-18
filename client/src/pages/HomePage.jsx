@@ -41,7 +41,7 @@ const routes = [
   {
     to: "/suppliers",
     label: "Suppliers",
-    description: "Browse supplier information and operational status.",
+    description: "Browse supplier details; managers can compare delivery performance and reliability.",
     icon: PackageCheck
   },
   {

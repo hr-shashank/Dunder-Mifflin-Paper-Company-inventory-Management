@@ -8,6 +8,9 @@ import { ErrorState, LoadingState, OverviewMetrics, PageHeader, SectionTitle, St
 import { useLive } from "../context/LiveContext";
 import { useAuth } from "../context/AuthContext";
 import LiveTrackingPreview from "../components/LiveTrackingPreview";
+import RiskRadar from "../components/RiskRadar";
+import RecoveryApprovalQueue from "../components/RecoveryApprovalQueue";
+import CommandCenterInsights from "../components/CommandCenterInsights";
 
 export default function DashboardPage() {
   const { revision } = useLive();
@@ -54,6 +57,7 @@ export default function DashboardPage() {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
   const firstName = user?.fullName?.split(" ")[0] || "team";
+  const canViewRisk = ["ADMIN", "LOGISTICS_MANAGER", "WAREHOUSE_MANAGER"].includes(user?.role);
   const darkMode = document.documentElement.dataset.theme === "dark";
   const inProgressCount = (summary?.statuses?.PICKED_UP || 0)
     + (summary?.statuses?.IN_TRANSIT || 0)
@@ -82,6 +86,9 @@ export default function DashboardPage() {
           { label: "Stale tracking", value: summary?.staleTracking ?? 0, detail: "Investigation recommended", icon: CircleAlert, tone: "pink" }
         ]}
       />
+      {canViewRisk && <RiskRadar />}
+      {canViewRisk && <RecoveryApprovalQueue />}
+      {canViewRisk && <CommandCenterInsights />}
       <div className="dashboard-grid">
         <section className="panel chart-panel">
           <SectionTitle title="Shipment status" action={<Link className="text-link" to="/shipments">View all <ArrowRight size={15} /></Link>} />

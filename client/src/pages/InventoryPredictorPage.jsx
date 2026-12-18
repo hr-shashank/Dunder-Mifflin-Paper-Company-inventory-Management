@@ -33,8 +33,8 @@ export default function InventoryPredictorPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const { summary: nextSummary, items: nextItems } = unwrap(await api.get("/assistant/insights"));
       setSummary(nextSummary);
@@ -43,11 +43,15 @@ export default function InventoryPredictorPage() {
     } catch (requestError) {
       setError(getErrorMessage(requestError));
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+    const intervalId = window.setInterval(() => load(false), 60_000);
+    return () => window.clearInterval(intervalId);
+  }, [load]);
 
   const counts = useMemo(() => ({
     critical: items.filter((item) => item.status === "CRITICAL").length,
@@ -76,7 +80,7 @@ export default function InventoryPredictorPage() {
       <PageHeader
         eyebrow="CHECKPOINT 2 · INVENTORY PREDICTOR"
         title="Inventory predictor"
-        description="Spot shortages early and plan what to reorder across your warehouses."
+        description="Spot shortages early and plan what to reorder. Forecasts refresh automatically every minute."
         actions={<button className="button button-secondary" onClick={load} disabled={loading}><RefreshCw size={16} /> Refresh predictions</button>}
       />
 
@@ -183,7 +187,7 @@ export default function InventoryPredictorPage() {
 
       <div className="panel predictor-method">
         <strong>How the forecast works</strong>
-        <span>Days of cover = on-hand stock ÷ average daily demand. The reorder point includes supplier lead-time demand plus safety stock. Suggested orders target 14 days of coverage after lead time.</span>
+        <span>Forecasts refresh every 60 seconds. Days of cover = on-hand stock ÷ average daily demand. The reorder point includes supplier lead-time demand plus safety stock. Suggested orders target 14 days of coverage after lead time.</span>
       </div>
     </div>
   );

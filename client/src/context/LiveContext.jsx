@@ -39,6 +39,10 @@ export function LiveProvider({ children }) {
     socket.on("shipment.alert.created", refresh);
     socket.on("shipment.alert.resolved", refresh);
     socket.on("simulation.reset", refresh);
+    socket.on("simulation.updated", refresh);
+    socket.on("recovery.plan.created", refresh);
+    socket.on("recovery.plan.approved", refresh);
+    socket.on("recovery.plan.executed", refresh);
     return () => {
       socket.disconnect();
       setConnected(false);

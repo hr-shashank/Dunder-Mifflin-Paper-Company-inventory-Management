@@ -7,9 +7,10 @@ import User from "../models/User.js";
 import Shipment from "../models/Shipment.js";
 import ShipmentEvent from "../models/ShipmentEvent.js";
 import Notification from "../models/Notification.js";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, requireRoles } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import { shipmentQueryForUser } from "../services/permissions.js";
+import { getSupplierScorecards } from "../services/supplierScorecardService.js";
 import { ApiError } from "../utils/ApiError.js";
 
 const router = Router();
@@ -18,6 +19,11 @@ router.use(requireAuth);
 router.get("/suppliers", asyncHandler(async (_req, res) => {
   const suppliers = await Supplier.find({ operationalStatus: "ACTIVE" }).sort({ name: 1 });
   res.json({ success: true, data: { suppliers } });
+}));
+
+router.get("/suppliers/scorecard", requireRoles("ADMIN", "LOGISTICS_MANAGER", "WAREHOUSE_MANAGER"), asyncHandler(async (_req, res) => {
+  const scorecards = await getSupplierScorecards();
+  res.json({ success: true, data: { scorecards } });
 }));
 
 router.get("/suppliers/:id", asyncHandler(async (req, res) => {
